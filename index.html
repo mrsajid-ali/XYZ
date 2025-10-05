@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AdWatchEarn$</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+body { font-family: 'Poppins', sans-serif; background: linear-gradient(135deg,#1d2b34,#2c3e50); color: #ecf0f1; margin:0; padding:20px; min-height:100vh; display:flex; flex-direction:column; justify-content:center; align-items:center; }
+.container { width:100%; max-width:380px; background: rgba(44,62,80,0.8); border-radius:20px; padding:25px; box-shadow:0 10px 30px rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.1); text-align:center; }
+.header h1 { margin:0; font-size:24px; font-weight:700; } .header p { margin:5px 0 0; font-size:14px; color:#bdc3c7; }
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:15px; margin:25px 0; }
+.stat-card { background: rgba(0,0,0,0.2); border-radius:15px; padding:20px; }
+.stat-card .label { font-size:12px; color:#bdc3c7; margin-bottom:8px; text-transform:uppercase; }
+.stat-card .value { font-size:28px; font-weight:700; color:#3498db; } .stat-card .value sup { font-size:16px; }
+.progress-section { margin-bottom:25px; } .progress-label { display:flex; justify-content:space-between; font-size:12px; margin-bottom:8px; }
+.progress-bar-container { width:100%; background: rgba(0,0,0,0.3); border-radius:10px; height:10px; }
+.progress-bar { height:100%; width:0%; background: linear-gradient(90deg,#3498db,#2980b9); border-radius:10px; transition:width .5s ease; }
+.action-button { width:100%; padding:18px; font-size:18px; font-weight:600; border:none; border-radius:15px; color:#fff; cursor:pointer; transition:all .3s ease; margin-bottom:15px; box-sizing:border-box; }
+#watchAdBtn { background: linear-gradient(90deg,#2ecc71,#27ae60); box-shadow:0 5px 15px rgba(46,204,113,0.3); }
+.action-button:disabled { background:#7f8c8d; box-shadow:none; cursor:not-allowed; }
+.action-button:hover:not(:disabled) { transform:translateY(-3px); box-shadow:0 8px 20px rgba(0,0,0,0.4); }
+.auth-form input { width:100%; padding:14px; border:1px solid #7f8c8d; border-radius:10px; margin-bottom:10px; background: rgba(0,0,0,0.2); color:#ecf0f1; font-size:16px; box-sizing:border-box; }
+.auth-form a { color:#3498db; cursor:pointer; font-size:14px; }
+.hidden { display:none; } .msg { font-size:14px; margin-top:15px; }
+.ad-top { margin-bottom:15px; } .ad-bottom { margin-top:15px; }
+</style>
+</head>
+<body>
+<div class="container" id="mainAppView">
+
+<!-- AUTH VIEW -->
+<div id="authView">
+    <div id="loginForm" class="auth-form">
+        <h1>Login</h1>
+        <input id="loginEmail" type="email" placeholder="Email"/>
+        <input id="loginPassword" type="password" placeholder="Password"/>
+        <button class="action-button" style="background:#3498db" onclick="login()">Login</button>
+        <p class="msg">No account? <a onclick="toggleAuthView()">Register here</a></p>
+        <p class="msg" id="loginError" style="color:#e74c3c"></p>
+    </div>
+    <div id="registerForm" class="auth-form hidden">
+        <h1>Register</h1>
+        <input id="registerEmail" type="email" placeholder="Email"/>
+        <input id="registerPassword" type="password" placeholder="Password"/>
+        <button class="action-button" style="background:#3498db" onclick="register()">Create Account</button>
+        <p class="msg">Already have an account? <a onclick="toggleAuthView()">Login here</a></p>
+        <p class="msg" id="registerError" style="color:#e74c3c"></p>
+    </div>
+</div>
+
+<!-- DASHBOARD VIEW -->
+<div id="dashboardView" class="hidden">
+    <div class="header" style="text-align:center;">
+        <h1>AdWatchEarn$</h1>
+        <p>Your journey to earning starts here.</p>
+    </div>
+
+    <!-- Native Ad Top -->
+    <div class="ad-top" id="nativeAdTop">
+        <!-- Native Ad placeholder -->
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card"><div class="label">Ads Watched</div><div class="value" id="adCount">0</div></div>
+        <div class="stat-card"><div class="label">Earnings</div><div class="value"><sup>$</sup><span id="dollarCount">0.00</span></div></div>
+    </div>
+
+    <div class="progress-section">
+        <div class="progress-label"><span>Withdrawal Progress</span><span id="progressText">0 / 1500</span></div>
+        <div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+    </div>
+
+    <button class="action-button" id="watchAdBtn" onclick="watchAd()">📺 Watch Ad & Earn</button>
+
+    <!-- Withdrawal Link -->
+    <button class="action-button" style="background:#e67e22;font-size:16px;" onclick="window.open('https://mrsajid-ali.github.io/AdWatchEarn/','_blank')">💸 Withdraw 1 USDT</button>
+
+    <!-- Banner Bottom Ad -->
+    <div class="ad-bottom" id="bannerAdBottom">
+        <!-- Banner Ad placeholder -->
+    </div>
+
+    <button class="action-button" style="background:#95a5a6;font-size:14px;padding:12px; margin-top:10px;" onclick="logout()">Logout</button>
+</div>
+</div>
+
+<script>
+// Firebase Config
+const firebaseConfig = { 
+    apiKey: "AIzaSyCD8dZjN3ccClmYLUSc4KXHPKhyEkG6JYk",
+    authDomain: "adwatchearn-1a924.firebaseapp.com",
+    projectId: "adwatchearn-1a924",
+    storageBucket: "adwatchearn-1a924.appspot.com",
+    messagingSenderId: "50735193424",
+    appId: "1:50735193424:web:4a4452ecf8b01ff6722055"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+const adsNeededForWithdrawal = 1500;
+const withdrawalAmount = 1;
+
+// AdMob IDs
+const ADMOB = {
+  appId: 'ca-app-pub-1297930471801325~4478735165',
+  rewarded: 'ca-app-pub-1297930471801325/4013961969',
+  banner: 'ca-app-pub-1297930471801325/6782583774',
+  interstitial: 'ca-app-pub-1297930471801325/4289294133',
+  native: 'ca-app-pub-1297930471801325/9408747118'
+};
+
+// Elements
+const authView = document.getElementById('authView');
+const dashboardView = document.getElementById('dashboardView');
+const loginForm = document.getElementById('loginForm');
+const registerForm = document.getElementById('registerForm');
+const loginError = document.getElementById('loginError');
+const registerError = document.getElementById('registerError');
+const adCountEl = document.getElementById('adCount');
+const dollarCountEl = document.getElementById('dollarCount');
+const progressTextEl = document.getElementById
